@@ -19,8 +19,15 @@ watchlist_bp = Blueprint("watchlist", __name__)
 
 @watchlist_bp.route("/<user_id>", methods=["GET"])
 def view_watchlist(user_id):
-    """GET /watchlist/<user_id> — Return the user's watchlist."""
-    films = get_watchlist(user_id)
+    """
+    GET /watchlist/<user_id>
+
+    Returns the user's watchlist, most recently added first by default.
+    Supports an optional ?sort=title query param for alphabetical order
+    (mirrors the ?genre / ?year params on the films endpoint).
+    """
+    sort = request.args.get("sort", "date_added")
+    films = get_watchlist(user_id, sort=sort)
     return jsonify(films)
 
 

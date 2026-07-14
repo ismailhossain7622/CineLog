@@ -85,23 +85,25 @@ def remove_from_watchlist(user_id, film_id):
     return True
 
 
-def get_watchlist(user_id):
+def get_watchlist(user_id, sort="date_added"):
     """
     Return all films on a user's watchlist.
 
     Args:
         user_id (str): UUID of the user.
+        sort (str, optional): Sort order. "date_added" (default) returns the
+            most recently added films first; "title" returns them alphabetically.
+            See the sort-order decision in pr-response.md (Comment 5).
 
     Returns:
         list[dict]: List of film dicts with watchlist metadata attached.
     """
-    entries = (
-        WatchlistEntry.query
-        .filter_by(user_id=user_id)
-        .join(Film)
-        .order_by(Film.title.asc())
-        .all()
-    )
+    query = WatchlistEntry.query.filter_by(user_id=user_id).join(Film)
+    if sort == "title":
+        query = query.order_by(Film.title.asc())
+    else:  # default: most recently added first
+        query = query.order_by(WatchlistEntry.date_added.desc())
+    entries = query.all()
 
     result = []
     for entry in entries:

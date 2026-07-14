@@ -169,6 +169,39 @@ def test_add_to_watchlist_respects_explicit_private(app, sample_user, sample_fil
         assert entry.public is False
 
 
+# ── Sort order (Comment 5 decision) ───────────────────────────────────────────
+
+def test_get_watchlist_defaults_to_newest_first(app, sample_user):
+    """
+    get_watchlist() defaults to date_added descending (most recently added
+    first), matching the queue-oriented decision in pr-response.md (Comment 5).
+    """
+    with app.app_context():
+        from datetime import datetime, timezone, timedelta
+
+        film_a = Film(title="Alien", year=1979, genre="Horror")
+        film_b = Film(title="Blade Runner", year=1982, genre="Sci-Fi")
+        db.session.add_all([film_a, film_b])
+        db.session.commit()
+
+        earlier = datetime.now(timezone.utc) - timedelta(days=5)
+        later = datetime.now(timezone.utc)
+
+        db.session.add_all([
+            WatchlistEntry(user_id=sample_user, film_id=film_a.id, date_added=earlier),
+            WatchlistEntry(user_id=sample_user, film_id=film_b.id, date_added=later),
+        ])
+        db.session.commit()
+
+        titles = [f["title"] for f in get_watchlist(sample_user)]
+        # Blade Runner was added later, so it comes first by default.
+        assert titles == ["Blade Runner", "Alien"]
+
+        # ?sort=title flips to alphabetical.
+        titles_alpha = [f["title"] for f in get_watchlist(sample_user, sort="title")]
+        assert titles_alpha == ["Alien", "Blade Runner"]
+
+
 def test_remove_from_watchlist_not_present_raises(app, sample_user, sample_film):
     """
     Removing a film that was never added should raise NotInWatchlistError,
