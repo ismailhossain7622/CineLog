@@ -151,6 +151,24 @@ def test_remove_from_watchlist_deletes_entry(app, sample_user, sample_film):
         assert remaining == 0
 
 
+# ── Visibility toggle (stretch feature) ───────────────────────────────────────
+
+def test_add_to_watchlist_defaults_to_public(app, sample_user, sample_film):
+    """Without an explicit public flag, entries default to public=True."""
+    with app.app_context():
+        entry = add_to_watchlist(user_id=sample_user, film_id=sample_film)
+        assert entry.public is True
+
+
+def test_add_to_watchlist_respects_explicit_private(app, sample_user, sample_film):
+    """Callers can opt into a private entry by passing public=False."""
+    with app.app_context():
+        entry = add_to_watchlist(
+            user_id=sample_user, film_id=sample_film, public=False
+        )
+        assert entry.public is False
+
+
 def test_remove_from_watchlist_not_present_raises(app, sample_user, sample_film):
     """
     Removing a film that was never added should raise NotInWatchlistError,
