@@ -104,3 +104,27 @@ def test_add_to_watchlist_nonexistent_film_raises(app, sample_user):
 
         with pytest.raises(FilmNotFoundError):
             add_to_watchlist(user_id=sample_user, film_id=fake_film_id)
+
+
+# ── Edge case: deduplication is scoped per user ───────────────────────────────
+# Extra (unrequested) test. See the "second test" section of pr-response.md
+# for why this case was chosen.
+
+def test_two_users_can_watchlist_same_film(app, sample_film):
+    """
+    The unique constraint / dedup check is on (user_id, film_id) — not on
+    film_id alone. Two different users must each be able to add the same film
+    to their own watchlist without a conflict.
+    """
+    with app.app_context():
+        alice = User(username="alice", email="alice@example.com")
+        bob = User(username="bob", email="bob@example.com")
+        db.session.add_all([alice, bob])
+        db.session.commit()
+
+        entry_a = add_to_watchlist(user_id=alice.id, film_id=sample_film)
+        entry_b = add_to_watchlist(user_id=bob.id, film_id=sample_film)
+
+        assert entry_a.user_id != entry_b.user_id
+        total = WatchlistEntry.query.filter_by(film_id=sample_film).count()
+        assert total == 2
