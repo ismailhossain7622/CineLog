@@ -1,9 +1,18 @@
+# Environment
 .env
+
+# Databases (generated at runtime)
 *.db
 *.db-journal
 instance/
+
+# Python caches
 __pycache__/
 *.pyc
-.pytest_cache/
+
+# Virtual environments
 .venv/
 venv/
+
+# Test / tooling caches
+.pytest_cache/
